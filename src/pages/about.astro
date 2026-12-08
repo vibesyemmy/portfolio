@@ -2,121 +2,18 @@
 import Layout from '../layouts/Layout.astro';
 import Nav from '../components/Nav.astro';
 import ContactCTA from '../components/sections/ContactCTA.astro';
+import { getAbout } from '../lib/about';
 
-const bio =
-  'A seasoned UX/UI designer with 9+ years across Fintech, Logistics, Edu-tech, and E-sport. I work the full design lifecycle, from concept to deployment, and have driven a 50% boost in user satisfaction and contributed to 30% company growth. I pair user-centred design with emerging technology, and I am known for collaboration, clear communication, and aligning product vision with business goals.';
+const { title, bio, resumeUrl, experience, certifications, education } = await getAbout();
 
-const experience = [
-  {
-    role: 'Senior UI/UX Designer',
-    company: 'Sabi',
-    period: 'Sep 2024 to Present',
-    current: true,
-    summary:
-      'Leading design across a $38M-backed B2B platform serving 300,000+ African merchants. Own the end-to-end experience for two core products: TRACE (commodity exchange) and Loft (logistics).',
-    points: [
-      'Redesigned TRACE\'s core commodity trading flow, helping the platform scale from early pilots to 20,000+ tons exported monthly across 3 continents.',
-      'Designed Loft end to end: merchant onboarding, fleet tracking, and delivery dashboards adopted by 200+ logistics partners.',
-      'Led the visual redesign of core merchant workflows, reducing average task completion time by ~25% and cutting design-to-dev handoff by ~30%.',
-    ],
-  },
-
-  {
-    role: 'Lead Product Designer',
-    company: 'Lingawa (formerly TopSet)',
-    period: 'Aug 2023 to Aug 2024',
-    summary:
-      'Sole designer for a Techstars-backed edtech startup. Built the design function from zero, shipped the consumer mobile app, and led a full rebrand that accompanied a $1.1M pre-seed raise.',
-    points: [
-      'Built the Lingawa design system from scratch: 60+ components, semantic tokens, and WCAG AA foundations across mobile and web.',
-      'Designed the Lingawa mobile app end to end, from wireframes to prototyping to final UI, now live on both the App Store and Google Play Store.',
-      'Led the TopSet to Lingawa rebrand: new visual identity, logo system, illustration style, and brand guidelines deployed across all surfaces.',
-      'Established Lingawa\'s UX research practice, conducting user interviews with diaspora learners that directly shaped the core learning flow.',
-    ],
-  },
-  {
-    role: 'Senior Product Designer',
-    company: 'Hydrogen Pay',
-    period: 'Aug 2022 to Jul 2023',
-    label: 'Contract',
-    summary:
-      'Led design solutions that grew engagement and retention, refining the product interface across web and mobile.',
-    points: [
-      'Designed the API portal: a developer-facing guide for smooth integration with the HydrogenPay payment solution.',
-      'Designed an intuitive POS interface, accelerating transaction times and improving the payment experience.',
-      'Built a dispute-resolution & reconciliation portal, reducing conflicts and streamlining operations.',
-      'Architected the Poseidon design system for consistent UI across all Hydrogen web and mobile apps.',
-    ],
-  },
-  {
-    role: 'Senior Product Designer',
-    company: 'ggCircuit',
-    period: 'Nov 2021 to Jul 2022',
-    summary: 'Drove design for an esports product suite, lifting satisfaction and engagement across the platform.',
-    points: [
-      'Led design for Omega, ggLeap, ggRock, and EGL Arcade, lifting user satisfaction by 25%.',
-      'Orchestrated a website overhaul, cutting bounce rates by 40%.',
-      'Ran user research, translating insights into design that improved core-task efficiency.',
-      'Built a design system unifying the visual identity across the product suite.',
-    ],
-  },
-  {
-    role: 'UI/UX Lead Engineer',
-    company: 'Kobo360',
-    period: 'May 2021 to Oct 2021',
-    summary:
-      'Directed the design of a global logistics operating system, fuelling platform adoption and business expansion through user-centred methodologies and cross-functional collaboration.',
-    points: [
-      'Championed user-centred design, leading research through interviews, surveys, and competitive analyses.',
-      'Pioneered a holistic design system, expediting prototyping and ensuring consistent brand representation.',
-      'Bridged functional requirements and design solutions, cutting project delivery time by 15%.',
-    ],
-  },
-  {
-    role: 'Senior UI/UX Designer',
-    company: 'Kobo360',
-    period: 'May 2019 to Apr 2021',
-    points: [
-      'Delivered interfaces and wireframes that improved user engagement by 20%.',
-      'Aligned design with business objectives across teams, raising goal conversions by 10%.',
-      'Maintained an evolving set of design patterns, elevating consistency and comprehension.',
-    ],
-  },
-  {
-    role: 'UI/UX Designer',
-    company: 'Kobo360',
-    period: 'Nov 2018 to Apr 2019',
-    points: [
-      'Developed MVP designs instrumental in securing over $80M in investor funding.',
-      'Managed the design and maintenance of all digital assets, increasing satisfaction ratings by 25%.',
-      'Established communication channels with developers and stakeholders, improving workflow efficiency by 20%.',
-    ],
-  },
-];
-
-const certifications = [
-  { name: 'UI/UX Designer Professional Certification', issuer: 'Uxcel', year: '2024' },
-  { name: 'UI Designer Professional Certification', issuer: 'Uxcel', year: '2024' },
-  { name: 'Strategic Innovation', issuer: 'Hydrogen Pay', year: '2022' },
-  { name: 'Google UX Design', issuer: 'Google', year: '2021' },
-  { name: 'Product Management', issuer: 'Product School', year: '2021' },
-  { name: 'UI/UX Design Thinking', issuer: 'Uxcel', year: '2020' },
-  { name: 'Product Design', issuer: 'Udacity', year: '2019' },
-];
-
-const education = {
-  school: 'Federal University of Technology, Minna',
-  degree: 'Mechanical Engineering (B.Eng.)',
-  year: 'Nov 2011',
-};
-
-// Optional résumé download. Drop public/resume.pdf and the button appears.
-// Uses import.meta.glob so it resolves at build time and works in SSR.
+// Résumé: prefer the Sanity-hosted PDF; otherwise fall back to a bundled
+// public/resume.pdf when present. Uses import.meta.glob so it resolves at build
+// time and works in SSR.
 const resumeModules = import.meta.glob(
   '/public/resume.pdf',
   { eager: true, query: '?url' }
 );
-const RESUME = Object.keys(resumeModules).length > 0 ? '/resume.pdf' : null;
+const RESUME = resumeUrl ?? (Object.keys(resumeModules).length > 0 ? '/resume.pdf' : null);
 ---
 
 <Layout
@@ -129,7 +26,7 @@ const RESUME = Object.keys(resumeModules).length > 0 ? '/resume.pdf' : null;
       <div class="about__wrap">
         <header class="about__intro" data-reveal>
           <p class="eyebrow">About</p>
-          <h1 class="about__title">Designing intuitive products, end to end.</h1>
+          <h1 class="about__title">{title}</h1>
           <p class="about__bio">{bio}</p>
           {RESUME && (
             <a class="pill pill--accent" href={RESUME} download data-magnetic>
@@ -155,11 +52,13 @@ const RESUME = Object.keys(resumeModules).length > 0 ? '/resume.pdf' : null;
                   </h3>
                   <p class="tl-company">{e.company}</p>
                   {e.summary && <p class="tl-summary">{e.summary}</p>}
-                  <ul class="tl-points">
-                    {e.points.map((p) => (
-                      <li>{p}</li>
-                    ))}
-                  </ul>
+                  {e.points && e.points.length > 0 && (
+                    <ul class="tl-points">
+                      {e.points.map((p) => (
+                        <li>{p}</li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))
             }
@@ -184,11 +83,17 @@ const RESUME = Object.keys(resumeModules).length > 0 ? '/resume.pdf' : null;
           </div>
           <div>
             <h2 class="about__h2">Education</h2>
-            <div class="edu">
-              <p class="edu__school">{education.school}</p>
-              <p class="edu__degree">{education.degree}</p>
-              <p class="edu__year">{education.year}</p>
-            </div>
+            <ul class="edu">
+              {
+                education.map((e) => (
+                  <li class="edu__item">
+                    <p class="edu__school">{e.school}</p>
+                    <p class="edu__degree">{e.degree}</p>
+                    <p class="edu__year">{e.year}</p>
+                  </li>
+                ))
+              }
+            </ul>
           </div>
         </div>
       </div>
@@ -361,16 +266,29 @@ const RESUME = Object.keys(resumeModules).length > 0 ? '/resume.pdf' : null;
     font-size: var(--text-small);
   }
 
+  .edu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+  }
+  .edu__item {
+    display: grid;
+    gap: 0.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .edu__item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
   .edu__school {
     font-weight: 600;
-  }
-  .edu__degree {
-    margin-top: 0.25rem;
   }
   .edu__year {
     color: var(--ink-2);
     font-size: var(--text-small);
-    margin-top: 0.25rem;
   }
 
   @media (max-width: 720px) {

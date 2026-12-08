@@ -1,0 +1,179 @@
+---
+// Renders a Sanity Portable Text array into the same markup the existing
+// case-study MDX bodies produce. The parent wraps this output in `.prose`, so
+// this component only emits headings, paragraphs, lists and block components —
+// it must NOT add another `.prose` wrapper.
+import MediaFull from './MediaFull.astro';
+import MediaGrid from './MediaGrid.astro';
+import Gallery from './Gallery.astro';
+import Quote from './Quote.astro';
+import Metrics from './Metrics.astro';
+import ColorPalette from './ColorPalette.astro';
+import TypeSpecimen from './TypeSpecimen.astro';
+import LogoGrid from './LogoGrid.astro';
+import StoreBadges from './StoreBadges.astro';
+import ProtoEmbed from './ProtoEmbed.astro';
+import { sanityImageUrl } from '../../lib/sanity';
+
+interface Props {
+  blocks?: any[];
+}
+const { blocks = [] } = Astro.props;
+
+// Escape text (& < > ") before wrapping it in our own tags — the wrapped
+// strings are emitted with `set:html`.
+const escapeHtml = (value: unknown): string =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+// Render one span's text, nesting combined marks link → strong → em → code
+// (link is the outermost wrapper, code the innermost).
+const renderSpan = (span: any, markDefs: any[]): string => {
+  const marks: string[] = Array.isArray(span?.marks) ? span.marks : [];
+  const linkKey = marks.find((m) => markDefs.some((d) => d?._key === m && d?._type === 'link'));
+  let html = escapeHtml(span?.text);
+  if (marks.includes('code')) html = `<code>${html}</code>`;
+  if (marks.includes('em')) html = `<em>${html}</em>`;
+  if (marks.includes('strong')) html = `<strong>${html}</strong>`;
+  if (linkKey) {
+    const def = markDefs.find((d) => d?._key === linkKey);
+    html = `<a href="${escapeHtml(def?.href)}">${html}</a>`;
+  }
+  return html;
+};
+
+const KNOWN_TYPES = new Set([
+  'divider',
+  'mediaFull',
+  'mediaGrid',
+  'mediaGallery',
+  'quote',
+  'metrics',
+  'colorPalette',
+  'typeSpecimen',
+  'logoGrid',
+  'storeBadges',
+  'protoEmbed',
+  'portrait',
+  'imagePlaceholder',
+  'ctaLink',
+]);
+
+// Prefer an uploaded Sanity image (resolved to its CDN URL); fall back to the
+// public path stored in `src` for existing content.
+const resolveSrc = (obj: any): string | undefined =>
+  sanityImageUrl(obj?.image?.asset?._ref) ?? obj?.src ?? undefined;
+const withResolvedSrc = (items: any[] = []): any[] =>
+  items.map((item) => ({ ...item, src: resolveSrc(item) }));
+
+// Precompute render groups so the template stays a flat switch. Consecutive
+// list items of the same kind collapse into a single <ul>/<ol>.
+const rendered: any[] = [];
+for (const block of blocks) {
+  if (!block) continue;
+
+  if (block._type === 'block') {
+    const html = (Array.isArray(block.children) ? block.children : [])
+      .map((span: any) => renderSpan(span, block.markDefs ?? []))
+      .join('');
+    const listItem = block.listItem;
+    if (listItem === 'bullet' || listItem === 'number') {
+      const tag = listItem === 'bullet' ? 'ul' : 'ol';
+      const prev = rendered[rendered.length - 1];
+      if (prev && prev.tag === tag) prev.items.push(html);
+      else rendered.push({ tag, items: [html] });
+    } else {
+      const tag =
+        block.style === 'h2'
+          ? 'h2'
+          : block.style === 'h3'
+            ? 'h3'
+            : block.style === 'blockquote'
+              ? 'blockquote'
+              : 'p';
+      rendered.push({ tag, html });
+    }
+    continue;
+  }
+
+  if (KNOWN_TYPES.has(block._type)) {
+    rendered.push({ tag: 'component', block });
+  } else {
+    console.warn(`[PortableBody] Unknown Portable Text block type: "${block._type}"`);
+  }
+}
+---
+
+{
+  rendered.map((item) =>
+    item.tag === 'p' ? (
+      <p set:html={item.html} />
+    ) : item.tag === 'h2' ? (
+      <h2 set:html={item.html} />
+    ) : item.tag === 'h3' ? (
+      <h3 set:html={item.html} />
+    ) : item.tag === 'blockquote' ? (
+      <blockquote set:html={item.html} />
+    ) : item.tag === 'ul' ? (
+      <ul>{item.items.map((html: string) => <li set:html={html} />)}</ul>
+    ) : item.tag === 'ol' ? (
+      <ol>{item.items.map((html: string) => <li set:html={html} />)}</ol>
+    ) : item.tag === 'component' ? (
+      item.block._type === 'divider' ? (
+        <hr />
+      ) : item.block._type === 'mediaFull' ? (
+        <MediaFull
+          src={resolveSrc(item.block) ?? ''}
+          alt={item.block.alt}
+          caption={item.block.caption}
+          width={item.block.width}
+          poster={item.block.poster}
+        />
+      ) : item.block._type === 'mediaGrid' ? (
+        <MediaGrid cols={item.block.cols} width={item.block.width} items={withResolvedSrc(item.block.items)} />
+      ) : item.block._type === 'mediaGallery' ? (
+        <Gallery width={item.block.width} items={withResolvedSrc(item.block.items)} />
+      ) : item.block._type === 'quote' ? (
+        <Quote cite={item.block.cite}>{item.block.text}</Quote>
+      ) : item.block._type === 'metrics' ? (
+        <Metrics width={item.block.width} items={item.block.items} />
+      ) : item.block._type === 'colorPalette' ? (
+        <ColorPalette width={item.block.width} colors={item.block.colors} />
+      ) : item.block._type === 'typeSpecimen' ? (
+        <TypeSpecimen width={item.block.width} items={item.block.items} />
+      ) : item.block._type === 'logoGrid' ? (
+        <LogoGrid width={item.block.width} items={withResolvedSrc(item.block.items)} />
+      ) : item.block._type === 'storeBadges' ? (
+        <StoreBadges items={withResolvedSrc(item.block.items)} />
+      ) : item.block._type === 'protoEmbed' ? (
+        <ProtoEmbed
+          src={item.block.src}
+          title={item.block.title}
+          width={item.block.width}
+          ratio={item.block.ratio}
+          caption={item.block.caption}
+        />
+      ) : item.block._type === 'portrait' ? (
+        <figure class="cs-portrait">
+          <img src={resolveSrc(item.block)} alt={item.block.alt ?? ''} loading="lazy" />
+          {item.block.caption && <figcaption>{item.block.caption}</figcaption>}
+        </figure>
+      ) : item.block._type === 'imagePlaceholder' ? (
+        <div class="cs-image-placeholder">
+          {item.block.label && <p class="cs-image-placeholder__label">{item.block.label}</p>}
+          {item.block.desc && <p class="cs-image-placeholder__desc">{item.block.desc}</p>}
+          {item.block.caption && (
+            <p class="cs-image-placeholder__caption">Caption: {item.block.caption}</p>
+          )}
+        </div>
+      ) : item.block._type === 'ctaLink' ? (
+        <a class="pill" data-magnetic href={item.block.href}>
+          {item.block.label}
+        </a>
+      ) : null
+    ) : null
+  )
+}

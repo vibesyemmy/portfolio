@@ -1,6 +1,6 @@
 ---
 import fs from 'node:fs';
-import { getCollection } from 'astro:content';
+import { getProjects } from '../../lib/projects';
 
 // Read intrinsic image ratio (height / width) from a public-path image header so
 // columns can be balanced by height. Handles PNG + JPEG; other formats fall back.
@@ -48,9 +48,9 @@ function imageRatio(publicPath: string): number {
 // Real case studies (each has a /work/[slug] page). Every project gets one
 // clear, clickable card; the remaining demo cards keep the wall full but are
 // shown "locked" (blurred + Coming soon on hover) until a real project backs them.
-const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort(
-  (a, b) => a.data.order - b.data.order
-);
+const projects = (await getProjects())
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => a.data.order - b.data.order);
 
 // Demo placeholder imagery — use import.meta.glob so it resolves at build time
 // and works in both SSG and SSR (fs.readdirSync fails in Vercel serverless).

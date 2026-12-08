@@ -1,10 +1,14 @@
 import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
+import {aboutPage} from './schemas/aboutPage'
 import {appDock} from './schemas/appDock'
 import {announcementBanner} from './schemas/announcementBanner'
+import {blogPost} from './schemas/blogPost'
+import {caseStudyBlockTypes} from './schemas/caseStudyBlocks'
+import {project} from './schemas/project'
 import {testimonial} from './schemas/testimonial'
 
-const SINGLETON_TYPES = new Set(['appDock', 'announcementBanner'])
+const SINGLETON_TYPES = new Set(['aboutPage', 'appDock', 'announcementBanner'])
 const SINGLETON_ACTIONS = new Set(['publish', 'discardChanges', 'restore'])
 
 export default defineConfig({
@@ -19,6 +23,11 @@ export default defineConfig({
         S.list()
           .title('Portfolio')
           .items([
+            S.listItem()
+              .id('aboutPage')
+              .title('About Page')
+              .schemaType('aboutPage')
+              .child(S.document().schemaType('aboutPage').documentId('aboutPage').title('About Page')),
             S.listItem()
               .id('appDock')
               .title('App Dock')
@@ -36,6 +45,15 @@ export default defineConfig({
               ),
             S.divider(),
             S.listItem()
+              .id('project')
+              .title('Projects')
+              .schemaType('project')
+              .child(
+                S.documentTypeList('project')
+                  .title('Projects')
+                  .defaultOrdering([{field: 'order', direction: 'asc'}]),
+              ),
+            S.listItem()
               .id('testimonial')
               .title('Testimonials')
               .schemaType('testimonial')
@@ -43,6 +61,15 @@ export default defineConfig({
                 S.documentTypeList('testimonial')
                   .title('Testimonials')
                   .defaultOrdering([{field: 'order', direction: 'asc'}]),
+              ),
+            S.listItem()
+              .id('blogPost')
+              .title('Blog')
+              .schemaType('blogPost')
+              .child(
+                S.documentTypeList('blogPost')
+                  .title('Blog')
+                  .defaultOrdering([{field: 'pubDate', direction: 'desc'}]),
               ),
           ]),
     }),
@@ -57,5 +84,15 @@ export default defineConfig({
         ? prev.filter(({action}) => action && SINGLETON_ACTIONS.has(action))
         : prev,
   },
-  schema: {types: [appDock, announcementBanner, testimonial]},
+  schema: {
+    types: [
+      aboutPage,
+      appDock,
+      announcementBanner,
+      project,
+      testimonial,
+      blogPost,
+      ...caseStudyBlockTypes,
+    ],
+  },
 })

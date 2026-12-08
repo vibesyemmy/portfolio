@@ -1,13 +1,13 @@
 ---
-import { getCollection } from 'astro:content';
+import { getBlogPosts } from '../../lib/blog';
 import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import BlogCard from '../../components/BlogCard.astro';
 import ContactCTA from '../../components/sections/ContactCTA.astro';
 
-const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
+const posts = (await getBlogPosts())
+  .filter((post) => !post.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
 const gradients = [
   'linear-gradient(135deg, #b6ecf7, #56c4e8)',

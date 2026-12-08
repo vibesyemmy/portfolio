@@ -1,5 +1,7 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getProjects, getProjectBody } from '../../lib/projects';
+import PortableBody from '../../components/case-study/PortableBody.astro';
 import ProjectLayout from '../../layouts/ProjectLayout.astro';
 import MediaFull from '../../components/case-study/MediaFull.astro';
 import MediaGrid from '../../components/case-study/MediaGrid.astro';
@@ -18,9 +20,9 @@ const IS_STAGING = import.meta.env.PUBLIC_STAGING === 'true';
 // Static mode: export getStaticPaths for pre-rendering
 export async function getStaticPaths() {
   if (process.env.PUBLIC_STAGING === 'true') return [];
-  const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort(
-    (a, b) => a.data.order - b.data.order
-  );
+  const projects = (await getProjects())
+    .filter((p) => !p.data.draft)
+    .sort((a, b) => a.data.order - b.data.order);
   return projects.map((project, i) => ({
     params: { slug: project.id },
     props: { project, prev: projects[i - 1], next: projects[i + 1] },
@@ -32,9 +34,9 @@ export const prerender = process.env.PUBLIC_STAGING !== 'true';
 let project, prev, next;
 if (IS_STAGING) {
   const { slug } = Astro.params;
-  const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort(
-    (a, b) => a.data.order - b.data.order
-  );
+  const projects = (await getProjects())
+    .filter((p) => !p.data.draft)
+    .sort((a, b) => a.data.order - b.data.order);
   const idx = projects.findIndex((p) => p.id === slug);
   if (idx === -1) return Astro.redirect('/404');
   project = projects[idx];
@@ -47,6 +49,10 @@ if (IS_STAGING) {
 }
 
 const { Content } = await render(project);
+
+// Prefer the Sanity-hosted Portable Text body; fall back to the MDX file body
+// (kept as the source of truth until a project has been migrated).
+const sanityBody = await getProjectBody(project.id);
 
 // the block kit, available in MDX bodies without per-file imports
 const components = {
@@ -72,12 +78,12 @@ const GATE_HASH = 'e0050ea98e743cfc0780afeb7deed1ee8c3428ef875ec84b790be0e8fdd7d
   GATED_PROJECTS.has(project.id) ? (
     <ContentGate projectId={project.id} passwordHash={GATE_HASH}>
       <ProjectLayout project={project} prev={prev} next={next}>
-        <Content components={components} />
+        {sanityBody ? <PortableBody blocks={sanityBody} /> : <Content components={components} />}
       </ProjectLayout>
     </ContentGate>
   ) : (
     <ProjectLayout project={project} prev={prev} next={next}>
-      <Content components={components} />
+      {sanityBody ? <PortableBody blocks={sanityBody} /> : <Content components={components} />}
     </ProjectLayout>
   )
 }
