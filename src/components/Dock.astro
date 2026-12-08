@@ -14,20 +14,11 @@ interface DockApp {
 }
 
 import initialApps from '../data/dock.json';
+import { fetchSanity } from '../lib/sanity';
 
 const query = '*[_id == "appDock" && _type == "appDock"][0]{apps[]{name, href, ariaLabel, download, iconBg, "icon": coalesce(icon.asset->url, bundledIcon)}}';
-const endpoint = new URL('https://kd80fuh8.api.sanity.io/v2025-02-19/data/query/production');
-endpoint.searchParams.set('query', query);
-endpoint.searchParams.set('perspective', 'published');
-let apps: DockApp[] = initialApps;
-try {
-  const response = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
-  if (!response.ok) throw new Error(`Sanity returned ${response.status}`);
-  const { result } = await response.json();
-  if (Array.isArray(result?.apps)) apps = result.apps;
-} catch (error) {
-  console.warn('Using bundled dock entries because Sanity is unavailable.', error);
-}
+const result = await fetchSanity<{ apps?: DockApp[] }>(query, 'dock entries');
+const apps: DockApp[] = Array.isArray(result?.apps) ? result.apps : initialApps;
 
 const isExternal = (href: string) => /^https?:\/\//.test(href);
 ---

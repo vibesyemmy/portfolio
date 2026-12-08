@@ -1,37 +1,11 @@
-import {defineArrayMember, defineConfig, defineField, defineType} from 'sanity'
+import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
-import initialApps from '../src/data/dock.json'
+import {appDock} from './schemas/appDock'
+import {announcementBanner} from './schemas/announcementBanner'
+import {testimonial} from './schemas/testimonial'
 
-const appDock = defineType({
-  name: 'appDock',
-  type: 'document',
-  title: 'App Dock',
-  preview: {prepare: () => ({title: 'App Dock'})},
-  fields: [
-    defineField({
-      name: 'apps',
-      type: 'array',
-      title: 'Apps in display order',
-      initialValue: initialApps.map(({icon, ...app}) => ({
-        ...app, _type: 'dockApp', _key: app.name.replaceAll(' ', ''), bundledIcon: icon,
-      })),
-      of: [defineArrayMember({
-        name: 'dockApp',
-        type: 'object',
-        fields: [
-          defineField({name: 'name', type: 'string', validation: rule => rule.required()}),
-          defineField({name: 'href', title: 'Destination URL', type: 'url', validation: rule => rule.required().uri({scheme: ['https', 'http']})}),
-          defineField({name: 'download', title: 'Direct download', type: 'boolean', initialValue: true}),
-          defineField({name: 'ariaLabel', title: 'Accessible link label', type: 'string'}),
-          defineField({name: 'icon', type: 'image', description: 'Upload an icon to replace the bundled artwork.', validation: rule => rule.custom((image, context) => image?.asset || (context.parent as {bundledIcon?: string})?.bundledIcon ? true : 'Choose an icon.')}),
-          defineField({name: 'bundledIcon', type: 'string', hidden: true}),
-          defineField({name: 'iconBg', title: 'Icon background', type: 'string', description: 'Six-digit hex color. Leave empty for transparent.', validation: rule => rule.regex(/^#[a-fA-F0-9]{6}$/)}),
-        ],
-        preview: {select: {title: 'name', subtitle: 'href', media: 'icon'}},
-      })],
-    }),
-  ],
-})
+const SINGLETON_TYPES = new Set(['appDock', 'announcementBanner'])
+const SINGLETON_ACTIONS = new Set(['publish', 'discardChanges', 'restore'])
 
 export default defineConfig({
   name: 'portfolio',
@@ -41,15 +15,47 @@ export default defineConfig({
   dataset: 'production',
   plugins: [
     structureTool({
-      structure: S => S.list().title('Portfolio').items([
-        S.listItem()
-          .id('appDock')
-          .title('App Dock')
-          .schemaType('appDock')
-          .child(S.document().schemaType('appDock').documentId('appDock').title('App Dock')),
-      ]),
+      structure: (S) =>
+        S.list()
+          .title('Portfolio')
+          .items([
+            S.listItem()
+              .id('appDock')
+              .title('App Dock')
+              .schemaType('appDock')
+              .child(S.document().schemaType('appDock').documentId('appDock').title('App Dock')),
+            S.listItem()
+              .id('announcementBanner')
+              .title('Announcement Banner')
+              .schemaType('announcementBanner')
+              .child(
+                S.document()
+                  .schemaType('announcementBanner')
+                  .documentId('announcementBanner')
+                  .title('Announcement Banner'),
+              ),
+            S.divider(),
+            S.listItem()
+              .id('testimonial')
+              .title('Testimonials')
+              .schemaType('testimonial')
+              .child(
+                S.documentTypeList('testimonial')
+                  .title('Testimonials')
+                  .defaultOrdering([{field: 'order', direction: 'asc'}]),
+              ),
+          ]),
     }),
   ],
-  document: {newDocumentOptions: () => []},
-  schema: {types: [appDock]},
+  document: {
+    newDocumentOptions: (prev, {creationContext}) =>
+      creationContext.type === 'global'
+        ? prev.filter((item) => !SINGLETON_TYPES.has(item.templateId))
+        : prev,
+    actions: (prev, context) =>
+      SINGLETON_TYPES.has(context.schemaType)
+        ? prev.filter(({action}) => action && SINGLETON_ACTIONS.has(action))
+        : prev,
+  },
+  schema: {types: [appDock, announcementBanner, testimonial]},
 })

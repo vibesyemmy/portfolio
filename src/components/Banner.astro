@@ -1,4 +1,6 @@
 ---
+import { DEFAULT_ANNOUNCEMENT, type AnnouncementBanner } from '../lib/announcement';
+
 // Launch announcement strip, pinned to the top of every page (rendered as the
 // first body child in Layout.astro).
 //
@@ -6,25 +8,45 @@
 // so it reserves its own space and pushes the page down — no body-padding hack —
 // while still pinning during scroll. The nav is `fixed`, so it ignores that flow
 // and reads --banner-h to offset itself instead (see Nav.astro + global.css).
+interface Props {
+  announcement?: AnnouncementBanner;
+}
+
+const { announcement = DEFAULT_ANNOUNCEMENT } = Astro.props;
+const withLeadingSpace = (text: string) =>
+  text && !text.startsWith(' ') ? ` ${text}` : text;
 ---
 
-<aside class="banner" aria-label="Announcement" data-banner>
+<aside
+  class="banner"
+  aria-label="Announcement"
+  data-banner
+  data-dismiss-key={announcement.dismissKey}
+>
   <a
     class="banner__link"
-    href="https://usekolo.app/"
-    target="_blank"
-    rel="noopener noreferrer"
+    href={announcement.href}
+    target={announcement.openInNewTab ? '_blank' : undefined}
+    rel={announcement.openInNewTab ? 'noopener noreferrer' : undefined}
   >
-    <span class="banner__tag">New</span>
+    {announcement.tag && <span class="banner__tag">{announcement.tag}</span>}
     <span class="banner__text">
-      I launched <strong>Kolo</strong><span class="banner__long"
-        > — turn one palette into contrast-safe tokens and code.</span
-      ><span class="banner__short"> — the color studio.</span>
+      {announcement.lead}
+      {announcement.lead && announcement.highlight ? ' ' : ''}
+      {announcement.highlight && <strong>{announcement.highlight}</strong>}
+      {announcement.longText && (
+        <span class="banner__long">{withLeadingSpace(announcement.longText)}</span>
+      )}
+      {announcement.shortText && (
+        <span class="banner__short">{withLeadingSpace(announcement.shortText)}</span>
+      )}
     </span>
-    <span class="banner__cta">
-      <span class="banner__cta-long">Try it free</span>
-      <span aria-hidden="true">→</span>
-    </span>
+    {announcement.ctaLabel && (
+      <span class="banner__cta">
+        <span class="banner__cta-long">{announcement.ctaLabel}</span>
+        <span aria-hidden="true">→</span>
+      </span>
+    )}
   </a>
 
   <button class="banner__close" type="button" aria-label="Dismiss announcement" data-banner-close>
@@ -42,6 +64,7 @@
 <script>
   const banner = document.querySelector<HTMLElement>('[data-banner]');
   const close = document.querySelector<HTMLButtonElement>('[data-banner-close]');
+  const dismissKey = banner?.dataset.dismissKey || 'kolo-banner';
 
   close?.addEventListener('click', () => {
     // The attribute drives the CSS (hides the strip and zeroes --banner-h, which
@@ -50,7 +73,7 @@
     // returning visitor never sees the banner flash in and out.
     document.documentElement.dataset.koloBanner = 'dismissed';
     try {
-      localStorage.setItem('kolo-banner', 'dismissed');
+      localStorage.setItem(dismissKey, 'dismissed');
     } catch {
       /* private mode / storage disabled — dismissal just won't persist */
     }

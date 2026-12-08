@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { defineMiddleware } from 'astro:middleware';
 
 // Password only active when PUBLIC_STAGING=true (staging only — never production)
@@ -131,10 +132,31 @@ const gateHtml = `<!doctype html>
 </html>`;
 
 export const onRequest = defineMiddleware((context, next) => {
+  const url = new URL(context.request.url);
+
+  // In local `astro dev`, serve the built Sanity Studio SPA shell for /studio
+  // and its client-side subroutes (Vercel handles this via vercel.json).
+  if (
+    import.meta.env.DEV &&
+    (url.pathname === '/studio' ||
+      (url.pathname.startsWith('/studio/') &&
+        !url.pathname.startsWith('/studio/static/') &&
+        url.pathname !== '/studio/favicon.ico' &&
+        url.pathname !== '/studio/index.html'))
+  ) {
+    try {
+      const html = fs.readFileSync('public/studio/index.html', 'utf8');
+      return new Response(html, {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    } catch {
+      /* public/studio not built yet — fall through */
+    }
+  }
+
   // Pass through if no password set (local dev safety)
   if (!PASSWORD) return next();
-
-  const url = new URL(context.request.url);
 
   // Already authenticated via cookie
   const authCookie = context.cookies.get('staging_auth');

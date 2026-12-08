@@ -1,13 +1,31 @@
 ---
 import { getCollection, render } from 'astro:content';
+import { fetchSanity } from '../../lib/sanity';
 
-const testimonials = (await getCollection('testimonials', ({ data }) => !data.draft)).sort(
-  (a, b) => a.data.order - b.data.order
+interface SanityTestimonial {
+  author: string;
+  role: string;
+  company?: string;
+  quote: string;
+}
+
+const TESTIMONIALS_QUERY =
+  '*[_type == "testimonial" && coalesce(draft, false) != true] | order(order asc){author, role, company, quote}';
+
+const sanityTestimonials = await fetchSanity<SanityTestimonial[]>(
+  TESTIMONIALS_QUERY,
+  'testimonials',
 );
 
-const rendered = await Promise.all(
-  testimonials.map(async (t) => ({ ...t, Content: (await render(t)).Content }))
-);
+const useSanity = Array.isArray(sanityTestimonials) && sanityTestimonials.length > 0;
+
+const rendered = useSanity
+  ? []
+  : await Promise.all(
+      (await getCollection('testimonials', ({ data }) => !data.draft))
+        .sort((a, b) => a.data.order - b.data.order)
+        .map(async (t) => ({ ...t, Content: (await render(t)).Content })),
+    );
 ---
 
 <section class="dark-section section" aria-label="Testimonials">
@@ -22,17 +40,29 @@ const rendered = await Promise.all(
       aria-label="Client testimonials"
     >
       {
-        rendered.map((t) => (
-          <figure class="quote">
-            <blockquote>
-              <t.Content />
-            </blockquote>
-            <figcaption>
-              — {t.data.author}, {t.data.role}
-              {t.data.company ? ` · ${t.data.company}` : ''}
-            </figcaption>
-          </figure>
-        ))
+        useSanity
+          ? sanityTestimonials.map((t) => (
+              <figure class="quote">
+                <blockquote>
+                  <p>{t.quote}</p>
+                </blockquote>
+                <figcaption>
+                  — {t.author}, {t.role}
+                  {t.company ? ` · ${t.company}` : ''}
+                </figcaption>
+              </figure>
+            ))
+          : rendered.map((t) => (
+              <figure class="quote">
+                <blockquote>
+                  <t.Content />
+                </blockquote>
+                <figcaption>
+                  — {t.data.author}, {t.data.role}
+                  {t.data.company ? ` · ${t.data.company}` : ''}
+                </figcaption>
+              </figure>
+            ))
       }
     </div>
   </div>

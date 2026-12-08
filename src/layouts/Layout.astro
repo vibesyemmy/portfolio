@@ -5,6 +5,7 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 import ScrollTop from '../components/ScrollTop.astro';
 import Banner from '../components/Banner.astro';
+import { getAnnouncement } from '../lib/announcement';
 
 interface Props {
   title?: string;
@@ -15,22 +16,26 @@ const {
   title = 'Opeyemi Ajagbe — Senior Product Designer',
   description = 'Senior Product Designer with 9+ years across Fintech, Logistics, Edu-tech, and E-sport. Design systems, product design, and Figma tooling.',
 } = Astro.props;
+
+const announcement = await getAnnouncement();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-kolo-banner={announcement.enabled ? undefined : 'dismissed'}>
   <head>
     <meta charset="utf-8" />
-    <script is:inline>
+    <script is:inline define:vars={{ dismissKey: announcement.dismissKey, enabled: announcement.enabled }}>
       document.documentElement.classList.add('js');
       // Replay a dismissed announcement banner BEFORE first paint, so a returning
       // visitor never sees it render and then vanish (and the nav never jumps).
-      try {
-        if (localStorage.getItem('kolo-banner') === 'dismissed') {
-          document.documentElement.dataset.koloBanner = 'dismissed';
+      if (enabled) {
+        try {
+          if (localStorage.getItem(dismissKey) === 'dismissed') {
+            document.documentElement.dataset.koloBanner = 'dismissed';
+          }
+        } catch (e) {
+          /* storage disabled — banner simply shows */
         }
-      } catch (e) {
-        /* storage disabled — banner simply shows */
       }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -40,7 +45,7 @@ const {
     <title>{title}</title>
   </head>
   <body>
-    <Banner />
+    {announcement.enabled && <Banner announcement={announcement} />}
     <slot />
     <ScrollTop />
     <script>
