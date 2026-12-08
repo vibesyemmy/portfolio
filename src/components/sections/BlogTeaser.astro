@@ -1,11 +1,11 @@
 ---
-import { getCollection } from 'astro:content';
+import { getBlogPosts } from '../../lib/blog';
 import BlogCard from '../BlogCard.astro';
 import '../../styles/blog-card.css';
 
-const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
+const posts = (await getBlogPosts())
+  .filter((post) => !post.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 const [featured, ...rest] = posts;
 const moreStories = rest.slice(0, 3);
 
