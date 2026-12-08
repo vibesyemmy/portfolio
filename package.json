@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "npm run build:studio && astro build",
+    "build:studio": "rm -rf public/studio && npm --prefix studio ci --no-audit --no-fund && npm --prefix studio run build -- ../public/studio -y",
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run"

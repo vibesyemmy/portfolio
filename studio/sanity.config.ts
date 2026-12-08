@@ -36,6 +36,7 @@ const appDock = defineType({
 export default defineConfig({
   name: 'portfolio',
   title: 'Portfolio',
+  basePath: '/studio',
   projectId: 'kd80fuh8',
   dataset: 'production',
   plugins: [
