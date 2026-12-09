@@ -2,7 +2,7 @@
 title: "I Didn’t Want Another Subscription Just to Talk to My Mac"
 description: "I wanted to dictate and edit text on my Mac without another monthly bill. That’s why I built Open Dictate."
 pubDate: 2026-12-09
-cover: /open-dictate-hero.webp
+cover: /open-dictate-speak-your-ideas.webp
 draft: false
 ---
 
